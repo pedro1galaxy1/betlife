@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#050505" />
+<title>BetLife</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#050505;
+    --bg2:#0b0b0d;
+    --surface:#111114;
+    --surface2:#17171b;
+    --line:#222228;
+    --red:#FF1E1E;
+    --red-dark:#c40f0f;
+    --red-soft:rgba(255,30,30,.14);
+    --txt:#F5F5F7;
+    --muted:#8b8b93;
+    --muted2:#5d5d65;
+    --gold:#FFC83D;
+    --silver:#C9D0DC;
+    --bronze:#E08A4B;
+    --radius:18px;
+    --maxw:440px;
+    --font:'Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    --display:'Sora',var(--font);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:radial-gradient(120% 120% at 50% 0%, #1a1a1f, #060608 60%);
+    color:var(--txt);
+    font-family:var(--font);
+    min-height:100vh;overflow:hidden;
+  }
+
+  /* ===== iPhone 15 frame ===== */
+  .device{
+    position:fixed;top:50%;left:50%;
+    transform:translate(-50%,-50%) scale(1);
+    transform-origin:center center;
+    width:393px;height:852px;
+    border-radius:58px;
+    padding:13px;
+    background:linear-gradient(155deg,#3a3a3f,#0f0f12 40%,#202024 70%,#0c0c0e);
+    box-shadow:
+      0 0 0 2px #050506,
+      0 1px 1px 2px rgba(255,255,255,.10) inset,
+      0 40px 120px rgba(0,0,0,.8),
+      0 8px 30px rgba(0,0,0,.6);
+  }
+  /* side buttons */
+  .device::before{ /* power button (right) */
+    content:"";position:absolute;right:-3px;top:200px;width:4px;height:92px;
+    border-radius:0 3px 3px 0;background:linear-gradient(90deg,#1a1a1d,#3a3a40);
+  }
+  .device .vol{position:absolute;left:-3px;width:4px;border-radius:3px 0 0 3px;
+    background:linear-gradient(90deg,#3a3a40,#1a1a1d)}
+  .device .vol.action{top:150px;height:34px}
+  .device .vol.up{top:206px;height:56px}
+  .device .vol.down{top:276px;height:56px}
+
+  .device .screen-wrap{
+    position:relative;width:100%;height:100%;
+    border-radius:46px;overflow:hidden;background:#000;
+  }
+  /* Dynamic Island */
+  .island{
+    position:absolute;top:11px;left:50%;transform:translateX(-50%);
+    width:118px;height:34px;background:#000;border-radius:20px;z-index:60;
+    display:flex;align-items:center;justify-content:flex-end;padding-right:11px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.04);
+  }
+  .island::after{ /* camera dot */
+    content:"";width:9px;height:9px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#2b3a55,#05060a 70%);
+    box-shadow:0 0 0 1px rgba(255,255,255,.05);
+  }
+  /* status bar */
+  .statusbar{
+    position:absolute;top:0;left:0;right:0;height:54px;z-index:55;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 30px 0;font-size:14px;font-weight:600;color:#fff;
+    font-family:var(--font);pointer-events:none;letter-spacing:.3px;
+  }
+  .statusbar .sig{display:flex;align-items:center;gap:6px}
+  .statusbar svg{height:13px;width:auto;display:block}
+
+  #app{
+    position:relative;
+    width:100%;height:100%;
+    background:
+      radial-gradient(120% 60% at 50% -10%, rgba(255,30,30,.12), transparent 60%),
+      var(--bg);
+    overflow:hidden;
+    display:flex;flex-direction:column;
+  }
+  /* push content below the island/status bar */
+  #app .topbar{padding-top:52px}
+  #app .body.noNav{padding-top:8px}
+  #splash{padding-top:0}
+
+  @media(max-width:430px){
+    .device{top:0;left:0;transform:none !important;height:100vh;width:100vw;border-radius:0;padding:0;box-shadow:none}
+    .device::before,.device .vol{display:none}
+    .device .screen-wrap{border-radius:0}
+    .island{top:8px}
+  }
+  ::-webkit-scrollbar{width:0;display:none}
+  .scroll{overflow-y:auto;scrollbar-width:none}
+
+  .screen{display:none;flex-direction:column;flex:1;min-height:0}
+  .screen.active{display:flex;animation:fade .35s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;padding:0 18px 110px}
+  .body.noNav{padding-bottom:24px}
+
+  .logo{display:inline-flex;align-items:center;gap:10px}
+  .logo .mark{width:38px;height:38px;flex:0 0 auto}
+  .logo .word{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.5px}
+  .logo .word b{color:var(--red)}
+  .logo.lg .mark{width:64px;height:64px}
+  .logo.lg .word{font-size:34px}
+
+  .topbar{
+    display:flex;align-items:center;gap:12px;
+    padding:16px 18px 12px;position:sticky;top:0;z-index:5;
+    background:linear-gradient(var(--bg),rgba(5,5,5,.85) 70%,transparent);
+    backdrop-filter:blur(6px);
+  }
+  .topbar h1{font-family:var(--display);font-size:20px;font-weight:700;margin:0;flex:1}
+  .iconbtn{
+    width:40px;height:40px;border-radius:12px;border:1px solid var(--line);
+    background:var(--surface);color:var(--txt);display:grid;place-items:center;cursor:pointer;
+    position:relative;transition:.2s;flex:0 0 auto;
+  }
+  .iconbtn:active{transform:scale(.92)}
+  .iconbtn .dot{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 5px;
+    background:var(--red);color:#fff;font-size:10px;font-weight:700;border-radius:9px;
+    display:grid;place-items:center;border:2px solid var(--bg)}
+  .back{cursor:pointer}
+
+  .btn{
+    width:100%;border:none;border-radius:14px;padding:16px;font-family:var(--font);
+    font-size:15px;font-weight:700;cursor:pointer;transition:.15s;letter-spacing:.2px;
+  }
+  .btn:active{transform:scale(.985)}
+  .btn-red{background:linear-gradient(180deg,var(--red),var(--red-dark));color:#fff;
+    box-shadow:0 10px 30px rgba(255,30,30,.32)}
+  .btn-ghost{background:var(--surface);color:var(--txt);border:1px solid var(--line)}
+  .btn-sm{padding:10px 16px;width:auto;font-size:13px;border-radius:11px}
+
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin:0 0 7px 4px;font-weight:600}
+  .input{
+    width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:15px 16px;color:var(--txt);font-size:15px;font-family:var(--font);outline:none;transition:.2s;
+  }
+  .input::placeholder{color:var(--muted2)}
+  .input:focus{border-color:var(--red);box-shadow:0 0 0 4px var(--red-soft)}
+  textarea.input{resize:none;min-height:120px;line-height:1.5}
+
+  .link{color:var(--red);font-weight:600;cursor:pointer;text-decoration:none}
+  .muted{color:var(--muted)}
+  .center{text-align:center}
+
+  .clubscroll{display:flex;gap:14px;overflow-x:auto;padding:6px 18px 14px;scrollbar-width:none}
+  .club{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;flex:0 0 auto}
+  .crest{
+    width:52px;height:52px;border-radius:50%;display:grid;place-items:center;
+    font-family:var(--display);font-weight:800;font-size:15px;color:#fff;
+    border:2px solid transparent;position:relative;transition:.2s;
+  }
+  .club.sel .crest{border-color:var(--red);box-shadow:0 0 0 4px var(--red-soft)}
+  .club small{font-size:10px;color:var(--muted)}
+  .crest.ring{border:2px solid var(--line)}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+    margin:14px 0;overflow:hidden}
+  .post-head{display:flex;align-items:center;gap:11px;padding:13px 14px}
+  .post-head .crest{width:40px;height:40px;font-size:12px}
+  .post-head .nm{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}
+  .post-head .sub{font-size:11px;color:var(--muted)}
+  .post-head .more{margin-left:auto;color:var(--muted);cursor:pointer}
+  .badge{font-size:10px;font-weight:700;padding:3px 8px;border-radius:20px;display:inline-flex;align-items:center;gap:4px}
+  .badge-red{background:var(--red-soft);color:var(--red)}
+  .badge-hot{background:linear-gradient(180deg,var(--red),var(--red-dark));color:#fff}
+  .media{height:240px;display:grid;place-items:center;font-size:64px;position:relative;cursor:pointer}
+  .caption{padding:12px 14px;font-size:14px;line-height:1.5}
+  .caption b{font-weight:700}
+  .tags{padding:0 14px 6px;font-size:13px;color:var(--red);font-weight:600}
+
+  .actions{display:flex;align-items:center;gap:6px;padding:8px 10px 12px}
+  .act{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:12px;cursor:pointer;
+    color:var(--muted);font-size:13px;font-weight:600;transition:.15s;background:transparent;border:none;font-family:var(--font)}
+  .act:active{transform:scale(.9)}
+  .act.on{color:var(--red)}
+  .act svg{width:21px;height:21px}
+  .toplife{margin-left:auto;display:flex;align-items:center;gap:7px;padding:8px 13px;border-radius:12px;
+    background:linear-gradient(180deg,var(--red),var(--red-dark));color:#fff;font-weight:800;font-size:12px;
+    cursor:pointer;border:none;font-family:var(--display);box-shadow:0 6px 18px rgba(255,30,30,.3)}
+  .toplife:disabled{opacity:.45;box-shadow:none;cursor:not-allowed}
+  .toplife svg{width:16px;height:16px}
+
+  .nav{
+    position:absolute;left:0;right:0;bottom:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-around;
+    padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:linear-gradient(transparent,rgba(5,5,5,.92) 22%);
+    backdrop-filter:blur(12px);border-top:1px solid var(--line);
+  }
+  .navbtn{background:none;border:none;color:var(--muted2);display:grid;place-items:center;gap:3px;
+    cursor:pointer;font-size:10px;font-weight:600;font-family:var(--font);transition:.2s;padding:4px 10px;border-radius:12px}
+  .navbtn svg{width:24px;height:24px}
+  .navbtn.on{color:var(--txt)}
+  .navbtn.create{margin-top:-26px}
+  .navbtn.create .fab{width:52px;height:52px;border-radius:18px;display:grid;place-items:center;
+    background:linear-gradient(180deg,var(--red),var(--red-dark));color:#fff;
+    box-shadow:0 10px 26px rgba(255,30,30,.45)}
+  .navbtn.create .fab svg{width:26px;height:26px}
+
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:12px;margin:18px 0 10px}
+  .pod{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .pod .crest{width:60px;height:60px;font-size:16px;position:relative}
+  .pod.first .crest{width:74px;height:74px;box-shadow:0 0 34px rgba(255,30,30,.55)}
+  .medal{position:absolute;bottom:-6px;right:-6px;width:26px;height:26px;border-radius:50%;
+    display:grid;place-items:center;font-size:12px;font-weight:800;color:#0a0a0a;border:2px solid var(--bg)}
+  .pod .pn{font-size:12px;font-weight:700;margin-top:6px}
+  .pod .pp{font-size:11px;color:var(--red);font-weight:700}
+  .pillar{width:78px;border-radius:14px 14px 0 0;background:linear-gradient(180deg,var(--surface2),var(--surface));
+    border:1px solid var(--line);border-bottom:none;display:grid;place-items:start center;padding-top:8px;
+    font-family:var(--display);font-weight:800;color:var(--muted)}
+  .rankrow{display:flex;align-items:center;gap:12px;padding:12px;background:var(--surface);
+    border:1px solid var(--line);border-radius:14px;margin:8px 0}
+  .rankrow .pos{width:24px;text-align:center;font-family:var(--display);font-weight:800;color:var(--muted)}
+  .rankrow .crest{width:42px;height:42px;font-size:12px}
+  .rankrow .nm{font-weight:700;font-size:14px}
+  .rankrow .tm{font-size:11px;color:var(--muted)}
+  .rankrow .pts{margin-left:auto;font-family:var(--display);font-weight:800;color:var(--red)}
+  .rankrow .pts span{font-size:10px;color:var(--muted);font-weight:600;display:block;text-align:right}
+
+  .tabs{display:flex;gap:8px;background:var(--surface);padding:5px;border-radius:14px;margin:4px 0 6px}
+  .tab{flex:1;text-align:center;padding:11px;border-radius:10px;font-size:13px;font-weight:700;
+    color:var(--muted);cursor:pointer;transition:.2s}
+  .tab.on{background:linear-gradient(180deg,var(--red),var(--red-dark));color:#fff}
+
+  .phead{display:flex;align-items:center;gap:16px;padding:6px 0 16px}
+  .avatar{width:84px;height:84px;border-radius:24px;display:grid;place-items:center;font-family:var(--display);
+    font-weight:800;font-size:28px;color:#fff;position:relative;flex:0 0 auto}
+  .avatar .teamtag{position:absolute;bottom:-6px;right:-6px;width:30px;height:30px;border-radius:50%;
+    border:3px solid var(--bg);display:grid;place-items:center;font-size:9px;font-weight:800;color:#fff;font-family:var(--display)}
+  .stats{display:flex;gap:8px;margin:14px 0}
+  .stat{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center}
+  .stat b{font-family:var(--display);font-size:18px;font-weight:800;display:block}
+  .stat small{font-size:10px;color:var(--muted)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:8px}
+  .gcell{aspect-ratio:1;border-radius:12px;display:grid;place-items:center;font-size:30px;cursor:pointer}
+
+  .notif{display:flex;align-items:center;gap:12px;padding:13px 12px;border-radius:14px;margin:7px 0;
+    background:var(--surface);border:1px solid var(--line)}
+  .notif.unread{border-color:rgba(255,30,30,.35);background:linear-gradient(90deg,var(--red-soft),var(--surface) 40%)}
+  .nicon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;background:var(--surface2)}
+  .nicon svg{width:20px;height:20px;color:var(--red)}
+  .notif .txt{font-size:13px;line-height:1.4}
+  .notif .tm{font-size:11px;color:var(--muted2);margin-top:2px}
+
+  .section-title{font-family:var(--display);font-weight:700;font-size:16px;margin:18px 4px 4px}
+  .pill{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:20px;background:var(--surface);
+    border:1px solid var(--line);font-size:12px;font-weight:600;color:var(--muted);cursor:pointer}
+  .pill svg{width:14px;height:14px}
+
+  .onb{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:30px}
+  .onb .art{width:150px;height:150px;border-radius:40px;display:grid;place-items:center;font-size:74px;
+    background:radial-gradient(circle at 50% 30%,var(--red-soft),var(--surface));border:1px solid var(--line);margin-bottom:30px}
+  .onb h2{font-family:var(--display);font-size:24px;margin:0 0 12px}
+  .onb p{color:var(--muted);font-size:15px;line-height:1.6;max-width:300px;margin:0}
+  .dots{display:flex;gap:8px;margin:26px 0}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:.3s}
+  .dots i.on{width:24px;background:var(--red)}
+
+  #splash{position:absolute;inset:0;z-index:50;display:grid;place-items:center;background:var(--bg);
+    flex-direction:column;gap:18px}
+  #splash .logo{animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.85}}
+  .loadbar{width:120px;height:4px;border-radius:4px;background:var(--surface);overflow:hidden}
+  .loadbar i{display:block;height:100%;width:40%;background:var(--red);border-radius:4px;animation:load 1.4s ease-in-out infinite}
+  @keyframes load{0%{margin-left:-40%}100%{margin-left:100%}}
+
+  .hint{font-size:11px;color:var(--muted2);text-align:center;padding:8px}
+  .divider{height:1px;background:var(--line);margin:18px 0}
+  .commhead{border-radius:var(--radius);overflow:hidden;border:1px solid var(--line);margin-top:6px}
+  .commbanner{height:96px;display:flex;align-items:flex-end;padding:14px;gap:12px}
+  .commbanner .crest{width:54px;height:54px;font-size:15px;border:3px solid var(--bg)}
+  .commmeta{display:flex;gap:18px;padding:12px 14px;background:var(--surface)}
+  .commmeta div b{font-family:var(--display);font-weight:800;font-size:16px;display:block}
+  .commmeta div small{font-size:10px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="device">
+  <span class="vol action"></span>
+  <span class="vol up"></span>
+  <span class="vol down"></span>
+  <div class="screen-wrap">
+    <div class="island"></div>
+    <div class="statusbar">
+      <span>9:41</span>
+      <span class="sig">
+        <svg viewBox="0 0 18 12" fill="#fff"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="4" width="3" height="8" rx="1"/><rect x="10" y="1.5" width="3" height="10.5" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1" opacity=".4"/></svg>
+        <svg viewBox="0 0 18 13" fill="none" stroke="#fff" stroke-width="1.4"><path d="M1 4.5a12 12 0 0 1 16 0M3.5 7.5a8 8 0 0 1 11 0M6 10.5a4 4 0 0 1 6 0"/><circle cx="9" cy="12" r="1" fill="#fff" stroke="none"/></svg>
+        <svg viewBox="0 0 26 13" fill="none"><rect x="1" y="1" width="20" height="11" rx="3" stroke="#fff" stroke-opacity=".5"/><rect x="3" y="3" width="15" height="7" rx="1.5" fill="#fff"/><rect x="22.5" y="4" width="2" height="5" rx="1" fill="#fff" fill-opacity=".5"/></svg>
+      </span>
+    </div>
+<div id="app">
+
+  <!-- SPLASH -->
+  <div id="splash">
+    <div class="logo lg" id="splashLogo"></div>
+    <div class="loadbar"><i></i></div>
+  </div>
+
+  <!-- LOGIN -->
+  <section class="screen" data-screen="login">
+    <div class="body noNav scroll" style="justify-content:center;display:flex;flex-direction:column;padding-top:40px">
+      <div class="center" style="margin:20px 0 34px"><div class="logo lg" id="loginLogo"></div></div>
+      <p class="center muted" style="margin:-18px 0 28px;font-size:14px">A rede social da sua paixão pelo futebol.</p>
+      <div class="field"><label>E-mail</label><input class="input" type="email" placeholder="voce@email.com" value="pedro@betlife.com"></div>
+      <div class="field"><label>Senha</label><input class="input" type="password" placeholder="••••••••" value="123456"></div>
+      <div style="text-align:right;margin:-4px 0 18px"><span class="link" onclick="toast('Link de recuperação enviado!')">Esqueci a senha</span></div>
+      <button class="btn btn-red" onclick="go('feed')">Entrar</button>
+      <p class="center muted" style="margin-top:22px;font-size:14px">Não tem conta? <span class="link" onclick="go('signup')">Cadastre-se</span></p>
+    </div>
+  </section>
+
+  <!-- SIGNUP -->
+  <section class="screen" data-screen="signup">
+    <div class="topbar"><div class="back iconbtn" onclick="go('login')" id="b_back1"></div><h1>Criar conta</h1></div>
+    <div class="body noNav scroll">
+      <div class="field"><label>Nome</label><input class="input" placeholder="Como te chamam?" value="Pedro Galaxy"></div>
+      <div class="field"><label>E-mail</label><input class="input" type="email" placeholder="voce@email.com"></div>
+      <div class="field"><label>Senha</label><input class="input" type="password" placeholder="Crie uma senha"></div>
+      <label style="display:block;font-size:12px;color:var(--muted);margin:14px 0 10px 4px;font-weight:600">Time do coração</label>
+      <div id="signupClubs" class="clubscroll" style="padding-left:0;padding-right:0;flex-wrap:wrap"></div>
+      <button class="btn btn-red" style="margin-top:18px" onclick="go('onboarding')">Continuar</button>
+      <p class="hint">Ao cadastrar você aceita os Termos de Uso e a Política de Privacidade.</p>
+    </div>
+  </section>
+
+  <!-- ONBOARDING -->
+  <section class="screen" data-screen="onboarding">
+    <div id="onbStage" class="onb"></div>
+    <div style="padding:0 26px 34px">
+      <div class="dots" id="onbDots" style="justify-content:center"></div>
+      <button class="btn btn-red" id="onbBtn" onclick="onbNext()">Próximo</button>
+      <p class="center" style="margin-top:14px"><span class="link" onclick="go('feed')">Pular</span></p>
+    </div>
+  </section>
+
+  <!-- FEED -->
+  <section class="screen" data-screen="feed">
+    <div class="topbar">
+      <div class="logo" id="feedLogo"></div>
+      <div class="iconbtn" onclick="go('search')" id="b_search1"></div>
+      <div class="iconbtn" onclick="go('notifications')" id="b_bell"></div>
+    </div>
+    <div class="clubscroll" id="feedClubs"></div>
+    <div class="body scroll" id="feedList"></div>
+  </section>
+
+  <!-- POST DETAIL -->
+  <section class="screen" data-screen="post">
+    <div class="topbar"><div class="back iconbtn" onclick="back()" id="b_back2"></div><h1>Publicação</h1></div>
+    <div class="body scroll" id="postDetail"></div>
+  </section>
+
+  <!-- CREATE -->
+  <section class="screen" data-screen="create">
+    <div class="topbar"><div class="back iconbtn" onclick="back()" id="b_back3"></div><h1>Criar post</h1>
+      <button class="btn btn-red btn-sm" onclick="publishPost()">Publicar</button></div>
+    <div class="body scroll">
+      <div id="createPreview" class="media" style="border-radius:var(--radius);border:1px dashed var(--line);height:200px;margin-top:6px">🖼️</div>
+      <p class="center muted" style="font-size:12px;margin:10px 0 14px">Escolha a mídia do post</p>
+      <div class="clubscroll" id="mediaPicker" style="padding-left:0;padding-right:0;justify-content:center"></div>
+      <div class="field" style="margin-top:10px"><label>Legenda</label>
+        <textarea class="input" id="createCaption" placeholder="Escreva uma legenda…"></textarea></div>
+      <div class="pill" id="createTag" style="margin-top:4px"></div>
+      <p class="hint">A publicação será marcada automaticamente na comunidade do seu time.</p>
+    </div>
+  </section>
+
+  <!-- TRENDING -->
+  <section class="screen" data-screen="trending">
+    <div class="topbar"><h1>🔥 Em Alta</h1><div class="iconbtn" onclick="go('search')" id="b_search2"></div></div>
+    <div class="body scroll" id="trendingList"></div>
+  </section>
+
+  <!-- RANKING -->
+  <section class="screen" data-screen="ranking">
+    <div class="topbar"><h1>Ranking</h1><div class="iconbtn" onclick="toast('Pódio renova em 7 dias ⏳')" id="b_trophy"></div></div>
+    <div class="body scroll">
+      <div class="tabs">
+        <div class="tab on" id="tabGeral" onclick="setRankTab('geral')">Ranking Geral</div>
+        <div class="tab" id="tabTime" onclick="setRankTab('time')">Por Time</div>
+      </div>
+      <div id="rankTeamHead"></div>
+      <div id="podium"></div>
+      <div id="rankList"></div>
+    </div>
+  </section>
+
+  <!-- COMMUNITY -->
+  <section class="screen" data-screen="community">
+    <div class="topbar"><div class="back iconbtn" onclick="go('profile')" id="b_back4"></div><h1>Comunidade</h1></div>
+    <div class="body scroll" id="communityBody"></div>
+  </section>
+
+  <!-- NOTIFICATIONS -->
+  <section class="screen" data-screen="notifications">
+    <div class="topbar"><div class="back iconbtn" onclick="back()" id="b_back5"></div><h1>Notificações</h1></div>
+    <div class="body scroll" id="notifList"></div>
+  </section>
+
+  <!-- SEARCH -->
+  <section class="screen" data-screen="search">
+    <div class="topbar"><div class="back iconbtn" onclick="back()" id="b_back6"></div>
+      <input class="input" placeholder="Buscar usuários, times, hashtags…" style="flex:1">
+    </div>
+    <div class="body scroll">
+      <div class="section-title">Trending</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px" id="trendTags"></div>
+      <div class="section-title">Sugestões</div>
+      <div id="searchSuggest"></div>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section class="screen" data-screen="profile">
+    <div class="topbar"><h1>Perfil</h1>
+      <div class="iconbtn" onclick="go('community')" id="b_shield"></div>
+      <div class="iconbtn" onclick="toast('Configurações em breve ⚙️')" id="b_gear"></div>
+    </div>
+    <div class="body scroll" id="profileBody"></div>
+  </section>
+
+  <!-- BOTTOM NAV -->
+  <nav class="nav" id="nav"></nav>
+
+</div>
+  </div>
+</div>
+
+<script>
+/* ===================== ICONS ===================== */
+const ICN = {
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>',
+  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>',
+  fire:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2s5 4 5 9a5 5 0 0 1-10 0c0-2 1-3 1-3s0 2 2 2c0-3 2-5 2-8Z"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
+  user:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.5-9C1 9 2.5 5.5 6 5.5c2 0 3 1.2 4 2.5 1-1.3 2-2.5 4-2.5 3.5 0 5 3.5 3.5 6.5C19 16.5 12 21 12 21Z"/></svg>',
+  comment:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-5A8 8 0 1 1 21 12Z"/></svg>',
+  share:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4M12 2v14"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 6.3L21 9l-5 4.4L17.5 21 12 17.3 6.5 21 8 13.4 3 9l6.4-.7L12 2Z"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-2.7 1.1V21a2 2 0 0 1-4 0v-.1A1.6 1.6 0 0 0 6.8 19l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.6 1.6 0 0 0 3 13.4H3a2 2 0 0 1 0-4h.1A1.6 1.6 0 0 0 4.6 6.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.6 1.6 0 0 0 10 4.6V3a2 2 0 0 1 4 0v.1a1.6 1.6 0 0 0 2.7 1.1l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0 1.1 2.7H21a2 2 0 0 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1Z"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6l8-3Z"/></svg>',
+  hash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 3 8 21M16 3l-2 18M4 8h16M3 16h16"/></svg>',
+};
+
+/* ===================== LOGO ===================== */
+function logoMark(size){
+  return '<svg class="mark" viewBox="0 0 48 48" style="width:'+size+'px;height:'+size+'px" xmlns="http://www.w3.org/2000/svg">'
+    +'<defs><linearGradient id="lg'+size+'" x1="0" y1="0" x2="1" y2="1">'
+    +'<stop offset="0" stop-color="#FF4242"/><stop offset="1" stop-color="#B80C0C"/></linearGradient></defs>'
+    +'<rect x="3" y="3" width="42" height="42" rx="13" fill="url(#lg'+size+')"/>'
+    +'<rect x="3" y="3" width="42" height="42" rx="13" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1"/>'
+    +'<path d="M24 10c3 5 1 8 4 11 2 2 3 4 3 7a7 7 0 1 1-14 0c0-3 2-5 2-5s0 2.5 2.5 3C20 31 22 27 22 23c0-5 2-9 2-13Z" fill="#fff"/>'
+    +'<circle cx="24" cy="33" r="2.4" fill="url(#lg'+size+')"/></svg>';
+}
+function logoFull(small){return logoMark(small?34:40)+'<span class="word">Bet<b>Life</b></span>';}
+document.getElementById('splashLogo').innerHTML = logoFull();
+document.getElementById('loginLogo').innerHTML = logoFull();
+document.getElementById('feedLogo').innerHTML = logoMark(34)+'<span class="word">TOP<b>Life</b></span>';
+
+/* top bar icon buttons */
+const setIcon=(id,svg)=>{const e=document.getElementById(id);if(e)e.innerHTML=svg;};
+setIcon('b_back1',ICN.back);setIcon('b_back2',ICN.back);setIcon('b_back3',ICN.back);
+setIcon('b_back4',ICN.back);setIcon('b_back5',ICN.back);setIcon('b_back6',ICN.back);
+setIcon('b_search1',ICN.search);setIcon('b_search2',ICN.search);
+setIcon('b_bell',ICN.bell+'<span class="dot" id="notifDot">3</span>');
+setIcon('b_trophy',ICN.trophy);setIcon('b_shield',ICN.shield);setIcon('b_gear',ICN.gear);
+
+/* bottom nav */
+document.getElementById('nav').innerHTML =
+  '<button class="navbtn" data-nav="feed" onclick="go(\'feed\')">'+ICN.home+'<span>Feed</span></button>'
+ +'<button class="navbtn" data-nav="trending" onclick="go(\'trending\')">'+ICN.fire+'<span>Em Alta</span></button>'
+ +'<button class="navbtn create" onclick="go(\'create\')"><span class="fab">'+ICN.plus+'</span></button>'
+ +'<button class="navbtn" data-nav="ranking" onclick="go(\'ranking\')">'+ICN.trophy+'<span>Ranking</span></button>'
+ +'<button class="navbtn" data-nav="profile" onclick="go(\'profile\')">'+ICN.user+'<span>Perfil</span></button>';
+
+/* ===================== MOCK DATA ===================== */
+const TEAMS = {
+  FLA:{name:'Flamengo',c1:'#E2120E',c2:'#1a1a1a',ab:'FLA'},
+  COR:{name:'Corinthians',c1:'#111',c2:'#444',ab:'COR'},
+  PAL:{name:'Palmeiras',c1:'#0a7d33',c2:'#054d20',ab:'PAL'},
+  SAO:{name:'São Paulo',c1:'#d10a11',c2:'#111',ab:'SPF'},
+  VAS:{name:'Vasco',c1:'#111',c2:'#fff',ab:'VAS'},
+  GRE:{name:'Grêmio',c1:'#0d63b5',c2:'#111',ab:'GRE'},
+  INT:{name:'Internacional',c1:'#cc0000',c2:'#111',ab:'INT'},
+  SAN:{name:'Santos',c1:'#f2f2f2',c2:'#111',ab:'SAN'},
+  CRU:{name:'Cruzeiro',c1:'#1d4fa0',c2:'#0d2a5c',ab:'CRU'},
+  CAM:{name:'Atlético-MG',c1:'#111',c2:'#ffce00',ab:'CAM'},
+  FLU:{name:'Fluminense',c1:'#7a1f3d',c2:'#0a5c3a',ab:'FLU'},
+  BOT:{name:'Botafogo',c1:'#111',c2:'#f2f2f2',ab:'BOT'},
+};
+function crest(code,extra){extra=extra||'';const t=TEAMS[code];
+  const txtCol=(code==='SAN'||code==='VAS')?'#111':'#fff';
+  return '<div class="crest '+extra+'" style="background:linear-gradient(135deg,'+t.c1+','+t.c2+');color:'+txtCol+'">'+t.ab+'</div>';}
+
+const ME = {name:'Pedro Galaxy', handle:'@pedrogalaxy', team:'FLA',
+  followers:'12.4k', following:842, posts:148, score:9840, rank:7};
+
+let toplifeUsed = 1;
+
+let POSTS = [
+  {id:1, author:'Rafael Torcedor', team:'FLA', time:'2h', media:'⚽', bg:'linear-gradient(135deg,#E2120E,#1a1a1a)', cap:'Que jogo histórico no Maracanã! Mengão raiz 🔴⚫', tags:'#Flamengo #Maracanã', likes:3420, comments:218, shares:97},
+  {id:2, author:'Bianca Goleira', team:'PAL', time:'4h', media:'🏆', bg:'linear-gradient(135deg,#0a7d33,#054d20)', cap:'CAMPEÃO! Não tem mundial? Tem essa taça aqui 💚', tags:'#Palmeiras #Avanti', likes:5210, comments:642, shares:310},
+  {id:3, author:'Carlos Fiel', team:'COR', time:'6h', media:'🎬', bg:'linear-gradient(135deg,#111,#3a3a3a)', cap:'Vai Corinthians! Bando de loucos na arquibancada 🖤', tags:'#Corinthians #Fiel', likes:2890, comments:155, shares:64},
+  {id:4, author:'Marina SPFC', team:'SAO', time:'8h', media:'📸', bg:'linear-gradient(135deg,#d10a11,#111)', cap:'Soberano! Tricolor do Morumbi até morrer ❤️🤍🖤', tags:'#SãoPaulo #Tricolor', likes:1980, comments:88, shares:41},
+  {id:5, author:'João Colorado', team:'INT', time:'10h', media:'🔥', bg:'linear-gradient(135deg,#cc0000,#111)', cap:'Gigante pra sempre! Beira-Rio lotado é outra energia.', tags:'#Internacional', likes:1540, comments:73, shares:33},
+];
+
+const RANK = [
+  {name:'Lucas Mengão', team:'FLA', pts:18420},
+  {name:'Júlia Verdão', team:'PAL', pts:17850},
+  {name:'Diego Fiel', team:'COR', pts:16990},
+  {name:'Amanda Tricolor', team:'SAO', pts:15230},
+  {name:'Pedro Galaxy', team:'FLA', pts:9840},
+  {name:'Rafa Colorado', team:'INT', pts:9120},
+  {name:'Bruno Cruzeiro', team:'CRU', pts:8430},
+  {name:'Carla Galo', team:'CAM', pts:7980},
+  {name:'Tati Rubro', team:'FLA', pts:7210},
+  {name:'Igor Vascão', team:'VAS', pts:6650},
+];
+
+const NOTIFS = [
+  {icon:ICN.star, txt:'<b>Lucas Mengão</b> avaliou seu post com <b>TOPLife</b> ⭐', tm:'agora', unread:true},
+  {icon:ICN.heart, txt:'<b>Bianca</b> e mais 230 pessoas curtiram seu post', tm:'12 min', unread:true},
+  {icon:ICN.user, txt:'<b>Carlos Fiel</b> começou a te seguir', tm:'1h', unread:true},
+  {icon:ICN.comment, txt:'<b>Marina</b> comentou: "Que jogo, hein! 🔥"', tm:'3h', unread:false},
+  {icon:ICN.trophy, txt:'Você subiu para o <b>TOP 7</b> do Ranking Geral! 🏆', tm:'5h', unread:false},
+  {icon:ICN.heart, txt:'<b>João Colorado</b> curtiu seu comentário', tm:'1d', unread:false},
+];
+
+const COMMENTS = [
+  {author:'Bianca Goleira', team:'PAL', txt:'Que jogo histórico mesmo! 🔥', tm:'1h'},
+  {author:'Carlos Fiel', team:'COR', txt:'Respeito o rival, foi um show.', tm:'40min'},
+  {author:'Marina SPFC', team:'SAO', txt:'Maracanã lotado é outro nível 👏', tm:'12min'},
+];
+
+/* ===================== ROUTER ===================== */
+let history_ = ['feed'];
+const NAV_SCREENS = ['feed','trending','create','ranking','profile'];
+
+function go(name){
+  if(history_[history_.length-1]!==name) history_.push(name);
+  show(name);
+}
+function back(){ history_.pop(); show(history_[history_.length-1]||'feed'); }
+function show(name){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.toggle('active', s.dataset.screen===name);});
+  const showNav = NAV_SCREENS.indexOf(name)>=0;
+  document.getElementById('nav').style.display = showNav?'flex':'none';
+  document.querySelectorAll('.navbtn[data-nav]').forEach(function(b){b.classList.toggle('on', b.dataset.nav===name);});
+  document.querySelectorAll('.body').forEach(function(b){b.scrollTop=0;});
+  if(name==='feed') renderFeed();
+  if(name==='trending') renderTrending();
+  if(name==='ranking') renderRanking();
+  if(name==='profile') renderProfile();
+  if(name==='notifications') renderNotifs();
+  if(name==='community') renderCommunity();
+  if(name==='create') setupCreate();
+  if(name==='search') renderSearch();
+}
+
+/* ===================== RENDERERS ===================== */
+function clubBar(){
+  return Object.keys(TEAMS).map(function(c){
+    return '<div class="club"><div onclick="filterTeam(\''+c+'\')">'+crest(c,'ring')+'</div><small>'+TEAMS[c].ab+'</small></div>';
+  }).join('');
+}
+function fmt(n){return n>=1000?(n/1000).toFixed(1).replace('.0','')+'k':n;}
+
+function postCard(p, opts){
+  opts=opts||{};
+  const liked = p.liked?'on':'';
+  return '<article class="card">'
+    +'<div class="post-head">'+crest(p.team)
+    +'<div><div class="nm">'+p.author+(opts.trending?' <span class="badge badge-hot">EM ALTA</span>':'')+'</div>'
+    +'<div class="sub">'+TEAMS[p.team].name+' · '+p.time+'</div></div>'
+    +'<div class="more">⋯</div></div>'
+    +'<div class="media" style="background:'+p.bg+'" onclick="openPost('+p.id+')">'+p.media+'</div>'
+    +'<div class="caption"><b>'+p.author.split(' ')[0]+'</b> '+p.cap+'</div>'
+    +'<div class="tags">'+p.tags+'</div>'
+    +'<div class="actions">'
+    +'<button class="act '+liked+'" onclick="toggleLike('+p.id+',this)">'+ICN.heart+'<span>'+fmt(p.likes)+'</span></button>'
+    +'<button class="act" onclick="openPost('+p.id+')">'+ICN.comment+'<span>'+fmt(p.comments)+'</span></button>'
+    +'<button class="act" onclick="sharePost()">'+ICN.share+'<span>'+fmt(p.shares)+'</span></button>'
+    +'<button class="toplife" onclick="giveToplife(this)" '+(toplifeUsed>=3?'disabled':'')+'>'+ICN.star+'TOPLife '+toplifeUsed+'/3</button>'
+    +'</div></article>';
+}
+
+function renderFeed(){
+  document.getElementById('feedClubs').innerHTML = clubBar();
+  document.getElementById('feedList').innerHTML = POSTS.map(function(p){return postCard(p);}).join('');
+}
+function renderTrending(){
+  const hot=POSTS.slice().sort(function(a,b){return b.likes-a.likes;});
+  document.getElementById('trendingList').innerHTML =
+    '<p class="muted" style="font-size:13px;margin:10px 4px">Viralizando agora em todas as comunidades</p>'
+    +hot.map(function(p){return postCard(p,{trending:true});}).join('');
+}
+function filterTeam(c){ toast('Comunidade: '+TEAMS[c].name); }
+
+function openPost(id){
+  const p = POSTS.filter(function(x){return x.id===id;})[0]; if(!p) return;
+  const cm = COMMENTS.map(function(c){
+    return '<div style="display:flex;gap:10px;margin:14px 0">'
+      +'<div class="crest" style="width:36px;height:36px;font-size:11px;background:linear-gradient(135deg,'+TEAMS[c.team].c1+','+TEAMS[c.team].c2+');color:#fff">'+TEAMS[c.team].ab+'</div>'
+      +'<div><div style="font-size:13px"><b>'+c.author+'</b> <span class="muted" style="font-size:11px">· '+c.tm+'</span></div>'
+      +'<div style="font-size:14px;margin-top:2px">'+c.txt+'</div></div></div>';
+  }).join('');
+  document.getElementById('postDetail').innerHTML =
+    '<div class="post-head" style="padding-left:0">'+crest(p.team)
+    +'<div><div class="nm">'+p.author+'</div><div class="sub">'+TEAMS[p.team].name+' · '+p.time+'</div></div>'
+    +'<button class="btn btn-red btn-sm" style="margin-left:auto" onclick="toast(\'Seguindo!\')">Seguir</button></div>'
+    +'<div class="media" style="background:'+p.bg+';border-radius:var(--radius);height:300px">'+p.media+'</div>'
+    +'<div class="caption" style="padding-left:0"><b>'+p.author.split(' ')[0]+'</b> '+p.cap+'</div>'
+    +'<div class="tags" style="padding-left:0">'+p.tags+'</div>'
+    +'<div class="actions" style="padding-left:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:6px 0">'
+    +'<button class="act '+(p.liked?'on':'')+'" onclick="toggleLike('+p.id+',this)">'+ICN.heart+'<span>'+fmt(p.likes)+'</span></button>'
+    +'<button class="act">'+ICN.comment+'<span>'+fmt(p.comments)+'</span></button>'
+    +'<button class="act" onclick="sharePost()">'+ICN.share+'<span>'+fmt(p.shares)+'</span></button>'
+    +'<button class="toplife" onclick="giveToplife(this)" '+(toplifeUsed>=3?'disabled':'')+'>'+ICN.star+'TOPLife '+toplifeUsed+'/3</button></div>'
+    +'<div class="section-title" style="margin-left:0">Comentários ('+p.comments+')</div>'+cm
+    +'<div style="display:flex;gap:8px;margin:16px 0 6px">'
+    +'<input class="input" placeholder="Adicione um comentário…">'
+    +'<button class="btn btn-red btn-sm" onclick="toast(\'Comentário enviado!\')">Enviar</button></div>';
+  go('post');
+}
+
+function toggleLike(id, el){
+  const p = POSTS.filter(function(x){return x.id===id;})[0]; if(!p) return;
+  p.liked=!p.liked; p.likes += p.liked?1:-1;
+  el.classList.toggle('on', p.liked);
+  el.querySelector('span').textContent = fmt(p.likes);
+}
+function sharePost(){ if(navigator.clipboard) navigator.clipboard.writeText('https://betlife.app/p'); toast('Link copiado! 🔗'); }
+function giveToplife(el){
+  if(toplifeUsed>=3){ toast('Você já usou seus 3 TOPLifes hoje ⏳'); return; }
+  toplifeUsed++;
+  toast('TOPLife concedido! ⭐ '+toplifeUsed+'/3');
+  document.querySelectorAll('.toplife').forEach(function(b){
+    b.innerHTML = ICN.star+'TOPLife '+toplifeUsed+'/3';
+    if(toplifeUsed>=3) b.disabled=true;
+  });
+}
+
+/* ----- RANKING ----- */
+let rankTab='geral';
+function setRankTab(t){rankTab=t;
+  document.getElementById('tabGeral').classList.toggle('on',t==='geral');
+  document.getElementById('tabTime').classList.toggle('on',t==='time');
+  renderRanking();
+}
+function renderRanking(){
+  let list = rankTab==='time'? RANK.filter(function(r){return r.team===ME.team;}) : RANK;
+  list = list.slice().sort(function(a,b){return b.pts-a.pts;});
+  document.getElementById('rankTeamHead').innerHTML = rankTab==='time'
+    ? '<div style="display:flex;align-items:center;gap:12px;margin:10px 0">'+crest(ME.team)
+      +'<div><b style="font-family:var(--display)">Comunidade '+TEAMS[ME.team].name+'</b>'
+      +'<div class="muted" style="font-size:12px">Pódio em destaque por 7 dias</div></div></div>'
+    : '';
+  const top3=list.slice(0,3);
+  const mcol=['var(--gold)','var(--silver)','var(--bronze)'];
+  const medals=['🥇','🥈','🥉'];
+  const order=[1,0,2]; const heights=[92,120,76];
+  let pod='<div class="podium">';
+  order.forEach(function(i){var r=top3[i]; if(!r)return;
+    pod+='<div class="pod '+(i===0?'first':'')+'">'
+      +'<div style="position:relative">'+crest(r.team,(i===0?'first':''))
+      +'<div class="medal" style="background:'+mcol[i]+'">'+(i+1)+'</div></div>'
+      +'<div class="pn">'+r.name.split(' ')[0]+'</div><div class="pp">'+fmt(r.pts)+' pts</div>'
+      +'<div class="pillar" style="height:'+heights[i]+'px">'+medals[i]+'</div></div>';
+  });
+  pod+='</div>';
+  document.getElementById('podium').innerHTML = pod;
+  document.getElementById('rankList').innerHTML = list.slice(3).map(function(r,i){
+    return '<div class="rankrow" '+(r.name===ME.name?'style="border-color:var(--red)"':'')+'>'
+      +'<div class="pos">'+(i+4)+'</div>'+crest(r.team)
+      +'<div><div class="nm">'+r.name+'</div><div class="tm">'+TEAMS[r.team].name+'</div></div>'
+      +'<div class="pts">'+fmt(r.pts)+'<span>pontos</span></div></div>';
+  }).join('');
+}
+
+/* ----- PROFILE ----- */
+function renderProfile(){
+  const myPosts = POSTS.filter(function(p){return p.team===ME.team;}).concat(POSTS).slice(0,9);
+  document.getElementById('profileBody').innerHTML =
+    '<div class="phead"><div class="avatar" style="background:linear-gradient(135deg,var(--red),var(--red-dark))">PG'
+    +'<div class="teamtag" style="background:linear-gradient(135deg,'+TEAMS[ME.team].c1+','+TEAMS[ME.team].c2+')">'+TEAMS[ME.team].ab+'</div></div>'
+    +'<div style="flex:1"><div style="font-family:var(--display);font-weight:800;font-size:19px">'+ME.name+'</div>'
+    +'<div class="muted" style="font-size:13px">'+ME.handle+' · '+TEAMS[ME.team].name+'</div>'
+    +'<div style="margin-top:6px"><span class="badge badge-red">'+ICN.trophy+' TOP '+ME.rank+' no Ranking</span></div></div></div>'
+    +'<p style="font-size:13px;margin:0 0 4px;line-height:1.5">Rubro-negro de coração 🔴⚫ Criador de conteúdo no BetLife. Maracanã é minha segunda casa.</p>'
+    +'<div class="stats">'
+    +'<div class="stat"><b>'+ME.posts+'</b><small>Posts</small></div>'
+    +'<div class="stat"><b>'+ME.followers+'</b><small>Seguidores</small></div>'
+    +'<div class="stat"><b>'+ME.following+'</b><small>Seguindo</small></div>'
+    +'<div class="stat"><b>'+fmt(ME.score)+'</b><small>Pontos</small></div></div>'
+    +'<div style="display:flex;gap:8px">'
+    +'<button class="btn btn-ghost" onclick="toast(\'Editar perfil em breve ✏️\')">Editar perfil</button>'
+    +'<button class="btn btn-ghost" onclick="go(\'community\')">Comunidade</button></div>'
+    +'<div class="section-title">Publicações</div>'
+    +'<div class="grid">'+myPosts.map(function(p){return '<div class="gcell" style="background:'+p.bg+'" onclick="openPost('+p.id+')">'+p.media+'</div>';}).join('')+'</div>';
+}
+
+/* ----- COMMUNITY ----- */
+function renderCommunity(){
+  const t=TEAMS[ME.team];
+  const posts=POSTS.filter(function(p){return p.team===ME.team;});
+  document.getElementById('communityBody').innerHTML =
+    '<div class="commhead"><div class="commbanner" style="background:linear-gradient(135deg,'+t.c1+','+t.c2+')">'
+    +crest(ME.team)+'<div><div style="font-family:var(--display);font-weight:800;font-size:18px;color:#fff">'+t.name+'</div>'
+    +'<div style="font-size:11px;color:rgba(255,255,255,.8)">Comunidade oficial</div></div></div>'
+    +'<div class="commmeta"><div><b>284k</b><small>Membros</small></div>'
+    +'<div><b>1.2k</b><small>Posts hoje</small></div><div><b>#3</b><small>No ranking</small></div></div></div>'
+    +'<p class="muted" style="font-size:12px;margin:14px 4px 0">Você pode interagir livremente aqui 🔴⚫</p>'
+    +posts.map(function(p){return postCard(p);}).join('')
+    +'<div class="divider"></div>'
+    +'<div class="section-title" style="margin-top:0">Explorar outras comunidades</div>'
+    +'<p class="muted" style="font-size:12px;margin:2px 4px">Apenas visualização — sem interação fora do seu time</p>'
+    +Object.keys(TEAMS).filter(function(c){return c!==ME.team;}).slice(0,5).map(function(c){
+      return '<div class="rankrow" onclick="toast(\''+TEAMS[c].name+' — Apenas Visualização 👁\')">'+crest(c)
+        +'<div><div class="nm">'+TEAMS[c].name+'</div><div class="tm">Toque para visitar</div></div>'
+        +'<span class="badge badge-red" style="margin-left:auto">👁 Visualização</span></div>';
+    }).join('');
+}
+
+/* ----- NOTIFICATIONS ----- */
+function renderNotifs(){
+  document.getElementById('notifList').innerHTML = NOTIFS.map(function(n){
+    return '<div class="notif '+(n.unread?'unread':'')+'"><div class="nicon">'+n.icon+'</div>'
+      +'<div style="flex:1"><div class="txt">'+n.txt+'</div><div class="tm">'+n.tm+'</div></div></div>';
+  }).join('');
+  const d=document.getElementById('notifDot'); if(d) d.style.display='none';
+}
+
+/* ----- SEARCH ----- */
+function renderSearch(){
+  const tags=['Flamengo','Libertadores','GolDoAno','Palmeiras','Maracanã','BrasileirãoBetLife','TOPLife'];
+  document.getElementById('trendTags').innerHTML = tags.map(function(t){return '<span class="pill">'+ICN.hash+t+'</span>';}).join('');
+  document.getElementById('searchSuggest').innerHTML = RANK.slice(0,5).map(function(r){
+    return '<div class="rankrow">'+crest(r.team)
+      +'<div><div class="nm">'+r.name+'</div><div class="tm">'+TEAMS[r.team].name+'</div></div>'
+      +'<button class="btn btn-red btn-sm" style="margin-left:auto" onclick="toast(\'Seguindo '+r.name+'!\')">Seguir</button></div>';
+  }).join('');
+}
+
+/* ----- CREATE ----- */
+let createMedia='⚽', createBg='linear-gradient(135deg,#E2120E,#1a1a1a)';
+const MEDIA_OPTS=[['⚽','linear-gradient(135deg,#E2120E,#1a1a1a)'],['🏆','linear-gradient(135deg,#FFC83D,#B8860B)'],['🎬','linear-gradient(135deg,#111,#3a3a3a)'],['🔥','linear-gradient(135deg,#FF4242,#7a0000)'],['📸','linear-gradient(135deg,#0a7d33,#054d20)'],['😂','linear-gradient(135deg,#1d4fa0,#0d2a5c)']];
+function setupCreate(){
+  document.getElementById('createTag').innerHTML = ICN.hash+'<span>'+TEAMS[ME.team].name.replace(/\s/g,'')+'BetLife</span>';
+  document.getElementById('mediaPicker').innerHTML = MEDIA_OPTS.map(function(o){
+    var m=o[0],bg=o[1];
+    return '<div class="gcell media-opt" data-m="'+m+'" data-bg="'+bg+'" style="width:54px;height:54px;background:'+bg+';border:2px solid '+(m===createMedia?'var(--red)':'transparent')+'">'+m+'</div>';
+  }).join('');
+  document.querySelectorAll('.media-opt').forEach(function(el){
+    el.onclick=function(){createMedia=el.getAttribute('data-m');createBg=el.getAttribute('data-bg');
+      document.querySelectorAll('.media-opt').forEach(function(c){c.style.border='2px solid transparent';});
+      el.style.border='2px solid var(--red)'; updatePreview();};
+  });
+  updatePreview();
+}
+function updatePreview(){var pv=document.getElementById('createPreview');
+  pv.style.background=createBg;pv.style.border='none';pv.textContent=createMedia;}
+function publishPost(){
+  var cap=document.getElementById('createCaption').value.trim()||'Novo post no BetLife! ⚽';
+  POSTS.unshift({id:Math.floor(performance.now())+1000, author:ME.name, team:ME.team, time:'agora', media:createMedia, bg:createBg,
+    cap:cap, tags:'#'+TEAMS[ME.team].name.replace(/\s/g,'')+'BetLife', likes:0, comments:0, shares:0});
+  document.getElementById('createCaption').value='';
+  toast('Publicado! 🚀'); go('feed');
+}
+
+/* ----- ONBOARDING ----- */
+const ONB=[
+  {art:'⭐', h:'Sistema TOPLife', p:'Você tem 3 avaliações TOPLife premium por dia. Use com sabedoria para destacar os melhores conteúdos da galera.'},
+  {art:'🏆', h:'Ranking Competitivo', p:'Curtidas, comentários, compartilhamentos e TOPLifes viram pontos. Suba no ranking geral e no do seu time!'},
+  {art:'🔴⚫', h:'Comunidades por Time', p:'Interaja na comunidade do seu coração e explore os rivais. Que comece a rivalidade saudável!'},
+];
+let onbStep=0;
+function renderOnb(){
+  var s=ONB[onbStep];
+  document.getElementById('onbStage').innerHTML='<div class="art">'+s.art+'</div><h2>'+s.h+'</h2><p>'+s.p+'</p>';
+  document.getElementById('onbDots').innerHTML=ONB.map(function(_,i){return '<i class="'+(i===onbStep?'on':'')+'"></i>';}).join('');
+  document.getElementById('onbBtn').textContent = onbStep===ONB.length-1?'Começar':'Próximo';
+}
+function onbNext(){ if(onbStep<ONB.length-1){onbStep++;renderOnb();} else go('feed'); }
+
+/* ----- SIGNUP CLUBS ----- */
+let signupTeam='FLA';
+function renderSignupClubs(){
+  document.getElementById('signupClubs').innerHTML = Object.keys(TEAMS).map(function(c){
+    return '<div class="club '+(c===signupTeam?'sel':'')+'" onclick="signupTeam=\''+c+'\';renderSignupClubs()" style="width:60px">'
+      +crest(c,'ring')+'<small>'+TEAMS[c].ab+'</small></div>';
+  }).join('');
+}
+
+/* ----- TOAST ----- */
+let toastT;
+function toast(msg){
+  var t=document.getElementById('toast');
+  if(!t){t=document.createElement('div');t.id='toast';
+    t.style.cssText='position:absolute;bottom:96px;left:50%;transform:translateX(-50%);z-index:99;background:var(--surface2);border:1px solid var(--line);color:#fff;padding:11px 18px;border-radius:14px;font-size:13px;font-weight:600;box-shadow:0 12px 30px rgba(0,0,0,.6);transition:.3s;opacity:0;max-width:80%;text-align:center';
+    document.getElementById('app').appendChild(t);}
+  t.textContent=msg; t.style.opacity='1'; t.style.bottom='110px';
+  clearTimeout(toastT); toastT=setTimeout(function(){t.style.opacity='0';t.style.bottom='96px';},1800);
+}
+
+/* ===================== DEVICE SCALE ===================== */
+function fitDevice(){
+  if(window.innerWidth<=430) return; /* fullscreen on phones */
+  var d=document.querySelector('.device');
+  var s=Math.min((window.innerHeight*0.96)/878, (window.innerWidth*0.96)/419, 1.12);
+  d.style.transform='translate(-50%,-50%) scale('+s+')';
+}
+window.addEventListener('resize',fitDevice);
+fitDevice();
+
+/* ===================== INIT ===================== */
+renderSignupClubs();
+renderOnb();
+setTimeout(function(){
+  document.getElementById('splash').style.transition='opacity .5s';
+  document.getElementById('splash').style.opacity='0';
+  setTimeout(function(){document.getElementById('splash').style.display='none'; show('login');},500);
+}, 1900);
+</script>
+</body>
+</html>
